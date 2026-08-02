@@ -1,0 +1,102 @@
+"""Raw Anthropic tool-use loop. No frameworks -- the loop IS the product.
+
+The model decides which tools to call and in what order (capped at
+MAX_TOOL_CALLS); every call is traced. The final message is the pre-call
+brief in Markdown.
+"""
+import json
+import logging
+
+import httpx
+
+from app import config
+from app.tools import REGISTRY, TOOL_DEFS
+
+log = logging.getLogger(__name__)
+
+SYSTEM = """You are a sales research analyst at Vantage (a fictional
+sales-engagement platform). Produce a pre-call brief for an AE about the
+company at the given domain.
+
+Our offering, for pain-mapping:
+<offering>
+{offering}
+</offering>
+
+Process: use your tools. Always check the CRM first (existing relationship
+changes everything). Then firmographics, then public pages for positioning
+and momentum. Stop researching when you have enough — don't burn calls.
+
+Then write the brief in Markdown with exactly these sections:
+## Company snapshot
+## What our CRM knows  (or "Net-new account" if nothing)
+## Positioning & momentum
+## Likely pains → our angle   (map THEIR situation to OUR offering, specific)
+## Suggested talk track
+## Three discovery questions
+
+Ground every claim in tool results. If data was unavailable, say so rather
+than inventing. Keep it under 450 words -- an AE reads this in 2 minutes."""
+
+
+class AnthropicModel:
+    def create(self, messages: list[dict], system: str) -> dict:
+        resp = httpx.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={"x-api-key": config.ANTHROPIC_API_KEY,
+                     "anthropic-version": "2023-06-01",
+                     "content-type": "application/json"},
+            json={"model": config.MODEL, "max_tokens": 2000, "system": system,
+                  "tools": TOOL_DEFS, "messages": messages},
+            timeout=120)
+        resp.raise_for_status()
+        return resp.json()
+
+
+def research(domain: str, model=None) -> dict:
+    model = model or AnthropicModel()
+    offering = (config.CONFIG_DIR / "offering.md").read_text(encoding="utf-8")
+    system = SYSTEM.format(offering=offering)
+    messages = [{"role": "user",
+                 "content": f"Research {domain} and write the pre-call brief."}]
+    trace, tool_calls = [], 0
+
+    while True:
+        response = model.create(messages, system)
+        tool_uses = [b for b in response["content"] if b["type"] == "tool_use"]
+        if not tool_uses or tool_calls >= config.MAX_TOOL_CALLS:
+            text = "".join(b.get("text", "") for b in response["content"]
+                           if b["type"] == "text")
+            return {"domain": domain, "brief": text, "trace": trace,
+                    "tool_calls": tool_calls}
+
+        messages.append({"role": "assistant", "content": response["content"]})
+        results = []
+        for use in tool_uses:
+            tool_calls += 1
+            name, args = use["name"], use["input"]
+            log.info("tool %d: %s(%s)", tool_calls, name, args)
+            try:
+                output = REGISTRY[name](**args)
+            except Exception as exc:  # noqa: BLE001 -- tool errors go back to the model
+                output = {"error": f"{type(exc).__name__}: {exc}"}
+            trace.append({"n": tool_calls, "tool": name, "input": args,
+                          "summary": str(output)[:180]})
+            if tool_calls >= config.MAX_TOOL_CALLS:
+                output = {**output, "_note": "tool budget exhausted; write the brief now"}
+            results.append({"type": "tool_result", "tool_use_id": use["id"],
+                            "content": json.dumps(output)[:6000]})
+        messages.append({"role": "user", "content": results})
+
+
+if __name__ == "__main__":
+    import argparse, sys
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("domain")
+    args = parser.parse_args()
+    result = research(args.domain)
+    print("\n" + "=" * 60)
+    print(result["brief"])
+    print("=" * 60)
+    print(f"({result['tool_calls']} tool calls)", file=sys.stderr)

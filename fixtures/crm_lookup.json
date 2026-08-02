@@ -1,0 +1,9 @@
+{
+  "brightloop-example.io": {
+    "companies": [{"name": "BrightLoop", "industry": "COMPUTER_SOFTWARE", "numberofemployees": "240", "icp_score": "85"}],
+    "contacts": [{"firstname": "Maya", "lastname": "Torres", "jobtitle": "VP of Revenue Operations", "email": "maya.torres@brightloop-example.io", "icp_score": "85", "hs_lead_status": "NEW"}],
+    "deals": [],
+    "net_new": false
+  },
+  "_default": {"companies": [], "contacts": [], "deals": [], "net_new": true}
+}

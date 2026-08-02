@@ -1,0 +1,15 @@
+[project]
+name = "account-research-agent"
+version = "1.0.0"
+description = "Raw tool-calling research agent: CRM + enrichment + public pages -> AE pre-call brief"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,8 @@
+{
+  "brightloop-example.io": {
+    "source": "aiark", "name": "BrightLoop", "industry": "SaaS",
+    "employees": "240", "founded": "2019", "city": "Austin", "country": "United States",
+    "description": "BrightLoop is a fictional customer-journey analytics platform for B2B teams."
+  },
+  "_default": {"source": "domain_scrape", "description": "No vendor data; scraped description unavailable in mock."}
+}
