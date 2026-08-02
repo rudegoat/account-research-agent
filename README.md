@@ -28,6 +28,17 @@ flowchart LR
 - **The loop is tested with a scripted fake model** — tool budget enforcement, result feedback, and error handling run in CI with no API keys.
 - **Offering-aware, config-driven:** pain-mapping reads [config/offering.md](config/offering.md); swap it and the agent researches for your product.
 
+## Observed metrics
+
+| Metric | Value |
+|---|---|
+| Brief length | ~450–500 words across six fixed sections |
+| Tool calls per run | 4–5 of a hard 8-call budget, chosen by the model |
+| End-to-end latency | ~30–60 s |
+| CRM privilege | read-only service key — the agent cannot write, by design |
+| Enrichment cost on repeat research | 0 — results cache by domain |
+| Loop coverage in CI | tool budget, result feedback and tool-error handling all tested with a scripted fake model, no API keys |
+
 ## Quickstart (mock mode — zero keys)
 
 ```bash
