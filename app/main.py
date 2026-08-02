@@ -1,11 +1,12 @@
 """Web demo: domain in -> live agent trace + pre-call brief out."""
 import logging
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from app import config
 from app.agent import research
+from app.ratelimit import RateLimited, check, client_id_from
 
 logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="account-research-agent", version="1.0.0")
@@ -17,9 +18,16 @@ def health():
 
 
 @app.post("/research")
-def research_endpoint(payload: dict, x_webhook_secret: str = Header(default="")):
+def research_endpoint(payload: dict, request: Request,
+                      x_webhook_secret: str = Header(default="")):
     if config.WEBHOOK_SECRET and x_webhook_secret != config.WEBHOOK_SECRET:
         raise HTTPException(status_code=401, detail="invalid access key")
+    try:
+        # an agent run is up to 8 tool calls plus several model round-trips
+        check(client_id_from(request))
+    except RateLimited as limited:
+        raise HTTPException(status_code=429, detail=str(limited),
+                            headers={"Retry-After": str(limited.retry_after)})
     domain = (payload.get("domain") or "").strip().lower()
     domain = domain.removeprefix("https://").removeprefix("http://").split("/")[0]
     if "." not in domain:
