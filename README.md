@@ -4,7 +4,7 @@
 
 A raw Anthropic tool-use loop — no frameworks — that researches a company and writes an AE-ready pre-call brief: CRM history, firmographics, public positioning, pain hypotheses mapped to the offering, talk track, discovery questions.
 
-> 🌐 **Live demo:** _URL after deploy_ · 🎥 **Demo video:** _Loom coming soon_
+> 🌐 **Live demo:** [account-research-agent-smoky.vercel.app](https://account-research-agent-smoky.vercel.app) · 🎥 **Demo video:** _Loom coming soon_
 
 ```bash
 python -m app.agent stripe.com     # brief prints in ~30-60s with a live tool trace
