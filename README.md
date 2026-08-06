@@ -13,13 +13,19 @@ python -m app.agent stripe.com     # brief prints in ~30-60s with a live tool tr
 ## Design
 
 ```mermaid
-flowchart LR
-    U[domain] --> L{Agent loop\nmax 8 tool calls}
-    L -->|1st| C[crm_lookup\nREAD-ONLY key]
-    L --> E[enrich_company\ncached vendor credits]
-    L --> P[fetch_public_info\nhome/about/blog/pricing]
-    C & E & P --> L
-    L --> B[Pre-call brief\nMarkdown, <450 words]
+flowchart TD
+    U["Company domain"] --> LOOP{"Agent loop<br/>the model picks the next tool"}
+
+    LOOP -->|tool_use| T1["crm_lookup<br/>read-only CRM key"]
+    LOOP -->|tool_use| T2["enrich_company<br/>cached by domain"]
+    LOOP -->|tool_use| T3["fetch_public_info<br/>home, about, careers, pricing"]
+
+    T1 & T2 & T3 --> RESULT["Result returned to the model<br/>tool errors included, never raised"]
+    RESULT --> BUDGET{"8 tool calls used?"}
+    BUDGET -->|no| LOOP
+    BUDGET -->|yes| WRITE
+
+    LOOP -->|"no more tools needed"| WRITE["Pre-call brief<br/>snapshot, CRM history,<br/>pains mapped to the offering,<br/>talk track, discovery questions"]
 ```
 
 - **~200 lines of loop, zero frameworks** ([app/agent.py](app/agent.py)). The Messages API tool-use cycle, a call budget, a trace, and error piping (tool exceptions go back to the model as results, not crashes). Small enough to read in one sitting — that's the point.
@@ -51,6 +57,23 @@ MOCK=true python -m app.agent brightloop-example.io   # fixture-backed run
 ## Real mode
 
 `cp .env.example .env`, add keys, then the CLI above or `python -m app.main` for the gated web demo (input a domain, watch the tool trace, read the brief).
+
+## Tools and APIs used
+
+| Layer | What |
+|---|---|
+| LLM | Anthropic Claude API (Messages) with **tool use** — the raw loop, no agent framework |
+| Agent tools | `crm_lookup` (HubSpot, read-only key), `enrich_company` (AI-Ark, cached by domain), `fetch_public_info` (direct HTTP) |
+| CRM | HubSpot CRM API v3 — search only, by design |
+| Config | Markdown offering document that drives pain-mapping |
+| Key libraries | httpx, python-dotenv |
+| Language / runtime | Python 3.11+, FastAPI, Uvicorn |
+| Hosting | Vercel serverless functions |
+| CI | GitHub Actions (tests on push, scheduled health check) |
+| Testing | pytest — full suite runs offline with no API keys |
+
+Deliberately no LangChain, LlamaIndex or similar. The loop is about 200 lines
+and readable in one sitting, which is the point.
 
 ## License
 
