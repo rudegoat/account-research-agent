@@ -27,6 +27,7 @@ flowchart LR
 - **Credit-aware:** enrichment results cache by domain; repeat research on the same account costs zero vendor credits.
 - **The loop is tested with a scripted fake model** — tool budget enforcement, result feedback, and error handling run in CI with no API keys.
 - **Offering-aware, config-driven:** pain-mapping reads [config/offering.md](config/offering.md); swap it and the agent researches for your product.
+- **Output is written to be read by a human, not a parser.** Model output is normalised to plain ASCII punctuation — em dashes and smart quotes are a tell of machine-written text and break CSV exports — and the brief renders as real headings and lists rather than raw markdown.
 
 ## Observed metrics
 
