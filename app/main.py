@@ -56,8 +56,12 @@ PAGE = """<!doctype html>
         padding-left:.8rem;margin:.9rem 0}
  .trace b{color:var(--brand)}
  .brief{line-height:1.55;font-size:.94rem}
- .brief h2{font-size:1rem;color:var(--brand);margin:1.1rem 0 .3rem}
- .brief ul{margin:.3rem 0;padding-left:1.2rem}
+ .brief h2{font-size:1rem;color:var(--brand);margin:1.2rem 0 .35rem;
+           padding-bottom:.2rem;border-bottom:1px solid var(--line)}
+ .brief p{margin:.4rem 0}
+ .brief ul,.brief ol{margin:.4rem 0;padding-left:1.35rem}
+ .brief li{margin:.3rem 0}
+ .brief code{background:#eef2f4;padding:.05rem .3rem;border-radius:4px;font-size:.85em}
  .err{color:var(--bad);font-weight:600}
 </style></head><body>
 <div class="card">
@@ -100,10 +104,36 @@ function keyBanner(){
 }
 document.addEventListener('DOMContentLoaded',keyBanner);
 const out=document.getElementById('result'),btn=document.getElementById('go');
-function md(t){
- return t.replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^- (.*)$/gm,'<li>$1</li>')
-  .replace(/(<li>.*<\\/li>\\n?)+/g,m=>'<ul>'+m+'</ul>')
-  .replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>').replace(/\\n\\n/g,'<p>');
+/* Line-oriented markdown. The previous version only knew '##' and '-', so a
+   numbered list ran together as one paragraph; it also relied on regex over
+   the whole document, which broke as soon as list types mixed. */
+function md(src){
+  const text=src
+    .replace(/\\s+(\\d+\\.\\s)/g,'\\n$1')      /* model sometimes inlines "1. 2. 3." */
+    .replace(/[\\u2014]/g,' - ').replace(/[\\u2013\\u2212]/g,'-');
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const inline=s=>esc(s).replace(/\\*\\*(.+?)\\*\\*/g,'<b>$1</b>')
+                        .replace(/\\*(.+?)\\*/g,'<i>$1</i>')
+                        .replace(/`(.+?)`/g,'<code>$1</code>');
+  const out=[];let list=null;
+  const close=()=>{if(list){out.push('</'+list+'>');list=null;}};
+  for(const raw of text.split('\\n')){
+    const line=raw.trim();
+    if(!line){close();continue;}
+    let m;
+    if((m=line.match(/^##+\\s*(.*)$/))){close();out.push('<h2>'+inline(m[1])+'</h2>');}
+    else if((m=line.match(/^[-*]\\s+(.*)$/))){
+      if(list!=='ul'){close();out.push('<ul>');list='ul';}
+      out.push('<li>'+inline(m[1])+'</li>');
+    }
+    else if((m=line.match(/^\\d+[.)]\\s+(.*)$/))){
+      if(list!=='ol'){close();out.push('<ol>');list='ol';}
+      out.push('<li>'+inline(m[1])+'</li>');
+    }
+    else{close();out.push('<p>'+inline(line)+'</p>');}
+  }
+  close();
+  return out.join('');
 }
 btn.onclick=async()=>{
  const domain=document.getElementById('d').value.trim();

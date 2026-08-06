@@ -6,6 +6,7 @@ brief in Markdown.
 """
 import json
 import logging
+import re
 
 import httpx
 
@@ -26,6 +27,12 @@ Our offering, for pain-mapping:
 Process: use your tools. Always check the CRM first (existing relationship
 changes everything). Then firmographics, then public pages for positioning
 and momentum. Stop researching when you have enough — don't burn calls.
+
+Formatting rules:
+- Put every list item on its own line. Numbered lists use "1. ", "2. ", "3. "
+  each starting a new line; bullets use "- ".
+- Use plain hyphens only. Never use em dashes or en dashes.
+- No emoji.
 
 Then write the brief in Markdown with exactly these sections:
 ## Company snapshot
@@ -53,6 +60,20 @@ class AnthropicModel:
         return resp.json()
 
 
+def plain_punctuation(text: str) -> str:
+    """Normalise typographic punctuation to plain ASCII.
+
+    Em and en dashes are a well-known tell of machine-written text, and smart
+    quotes render badly in CRM fields and CSV exports. The prompt asks the
+    model to avoid them; this guarantees it.
+    """
+    for fancy, plain in [("—", " - "), ("–", "-"), ("−", "-"),
+                         ("‘", "'"), ("’", "'"),
+                         ("“", '"'), ("”", '"'), ("…", "...")]:
+        text = text.replace(fancy, plain)
+    return re.sub(r"  +", " ", text)
+
+
 def research(domain: str, model=None) -> dict:
     model = model or AnthropicModel()
     offering = (config.CONFIG_DIR / "offering.md").read_text(encoding="utf-8")
@@ -67,8 +88,8 @@ def research(domain: str, model=None) -> dict:
         if not tool_uses or tool_calls >= config.MAX_TOOL_CALLS:
             text = "".join(b.get("text", "") for b in response["content"]
                            if b["type"] == "text")
-            return {"domain": domain, "brief": text, "trace": trace,
-                    "tool_calls": tool_calls}
+            return {"domain": domain, "brief": plain_punctuation(text),
+                    "trace": trace, "tool_calls": tool_calls}
 
         messages.append({"role": "assistant", "content": response["content"]})
         results = []
