@@ -72,6 +72,33 @@ PAGE = """<!doctype html>
 </div>
 <div class="card" id="result" style="display:none"></div>
 <script>
+/* Access key handling.
+   Accept ?key=... once, remember it in localStorage, then strip it from the
+   URL so a live access key never sits in the address bar during a screen
+   share. Every later visit reads it from storage, so refreshing or typing
+   the bare domain keeps working. */
+const KEY_STORE='gtm_demo_key';
+(function(){
+  const p=new URLSearchParams(location.search).get('key');
+  if(p){localStorage.setItem(KEY_STORE,p);history.replaceState({},'',location.pathname);}
+})();
+function demoKey(){return localStorage.getItem(KEY_STORE)||'';}
+function promptForKey(){
+  const k=prompt('Demo access key (stored in this browser only):','');
+  if(k){localStorage.setItem(KEY_STORE,k.trim());location.reload();}
+}
+function keyBanner(){
+  if(demoKey())return;
+  const b=document.createElement('div');
+  b.style.cssText='background:#fff6e5;border:1px solid #f0c775;border-radius:10px;'+
+    'padding:.9rem 1.1rem;max-width:880px;width:100%;font-size:.88rem;color:#6b4e00';
+  b.innerHTML='This demo is access-key gated so strangers cannot spend its vendor credits. '+
+    '<button style="margin-left:.6rem;padding:.35rem .8rem;border:0;border-radius:6px;'+
+    'background:#1f4e5f;color:#fff;font:inherit;font-weight:600;cursor:pointer" '+
+    'onclick="promptForKey()">Enter key</button>';
+  document.body.insertBefore(b,document.body.firstChild);
+}
+document.addEventListener('DOMContentLoaded',keyBanner);
 const out=document.getElementById('result'),btn=document.getElementById('go');
 function md(t){
  return t.replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^- (.*)$/gm,'<li>$1</li>')
@@ -84,7 +111,7 @@ btn.onclick=async()=>{
  out.style.display='block';
  out.innerHTML='<p class="sub">Agent is choosing tools: CRM → enrichment → public pages…</p>';
  try{
-  const key=new URLSearchParams(location.search).get('key')||'';
+  const key=demoKey();
   const res=await fetch('/research',{method:'POST',
    headers:{'Content-Type':'application/json','X-Webhook-Secret':key},
    body:JSON.stringify({domain})});
