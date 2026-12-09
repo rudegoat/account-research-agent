@@ -1,6 +1,6 @@
 # What we sell (fictional scenario, consistent across this portfolio)
 
-**Vantage** — a sales-engagement platform for B2B outbound teams:
+**Vantage** - a sales-engagement platform for B2B outbound teams:
 
 - Multichannel sequencing (email/call/LinkedIn) with deliverability guardrails
 - Call recording + AI coaching for ramping SDRs

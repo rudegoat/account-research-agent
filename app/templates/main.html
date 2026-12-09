@@ -1,0 +1,155 @@
+<section class="hero section">
+  <div class="wrap">
+    <p class="eyebrow">Live demo instance on demo data</p>
+    <h1>A company domain becomes a six-section pre-call brief.</h1>
+    <p class="lede">It checks the CRM, firmographics, and the company site, then writes the snapshot, pains, talk track, and questions an AE reads before the call.</p>
+    <div class="metrics">
+      <article class="metric">
+        <p class="metric-value">6</p>
+        <p class="metric-label">Fixed brief sections</p>
+        <p class="metric-note">Snapshot through discovery questions</p>
+      </article>
+      <article class="metric">
+        <p class="metric-value"><!--TOOL_BUDGET--></p>
+        <p class="metric-label">Tool-call budget</p>
+        <p class="metric-note">Hard stop in the agent loop</p>
+      </article>
+      <article class="metric">
+        <p class="metric-value">0</p>
+        <p class="metric-label">Credits on a cache hit</p>
+        <p class="metric-note">Enrichment is cached by domain</p>
+      </article>
+      <article class="metric">
+        <p class="metric-value">30-60s</p>
+        <p class="metric-label">Documented demo latency</p>
+        <p class="metric-note">README observation, not retimed here</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="section-intro">The model picks the tools. Documented demo runs use 4-5 calls. The saved sample below uses 4. The loop hard-stops at <!--TOOL_BUDGET-->.</p>
+    <ol class="steps">
+      <li>
+        <span class="step-n">01</span>
+        <h3>Domain</h3>
+        <p>A company domain goes in. Sample results need no key. A live run does.</p>
+        <span class="tool">input</span>
+      </li>
+      <li>
+        <span class="step-n">02</span>
+        <h3>CRM lookup</h3>
+        <p>Search HubSpot for the company, its contacts, and deals linked to that company.</p>
+        <span class="tool">crm_lookup</span>
+      </li>
+      <li>
+        <span class="step-n">03</span>
+        <h3>Enrich</h3>
+        <p>Firmographics from AI-Ark. A repeat on the same machine reads the local cache.</p>
+        <span class="tool">enrich_company</span>
+      </li>
+      <li>
+        <span class="step-n">04</span>
+        <h3>Public pages</h3>
+        <p>Homepage, about, careers, and pricing, cleaned to text and cut to a fixed size.</p>
+        <span class="tool">fetch_public_info</span>
+      </li>
+      <li>
+        <span class="step-n">05</span>
+        <h3>Brief</h3>
+        <p>Claude writes six sections, under 450 words, grounded in the tool results.</p>
+        <span class="tool">Claude tool use</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="demo">
+  <div class="wrap">
+    <h2>Demo</h2>
+    <p class="section-intro">Sample results are saved fixture output and work with no key. Run live calls the model and the vendors.</p>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="Demo">
+        <button type="button" role="tab" id="tab-sample" aria-controls="panel-sample" aria-selected="true">Sample results</button>
+        <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1">Run live</button>
+      </div>
+      <div class="panel-body" role="tabpanel" id="panel-sample" aria-labelledby="tab-sample">
+        <!--SAMPLE-->
+      </div>
+      <div class="panel-body" role="tabpanel" id="panel-live" aria-labelledby="tab-live" hidden>
+        <p class="section-intro">A live run needs the demo key and counts against the rate limit. External writes stay off.</p>
+        <form id="key-form" autocomplete="off">
+          <div class="form-row">
+            <div class="field">
+              <label for="access-key">Demo access key</label>
+              <input id="access-key" type="password" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="key-actions">
+              <button type="submit" class="btn secondary" id="save-key">Save key</button>
+              <span id="key-state" class="pill">Locked</span>
+            </div>
+          </div>
+        </form>
+        <p class="help">No key? Request access: <a href="mailto:surajsantlaniwork@gmail.com">surajsantlaniwork@gmail.com</a></p>
+        <form id="research-form" autocomplete="off">
+          <div class="form-row">
+            <div class="field">
+              <label for="d">Company domain</label>
+              <input id="d" type="text" placeholder="brightloop-example.io" aria-describedby="domain-help" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="key-actions">
+              <button id="go" class="btn" type="submit">Research</button>
+            </div>
+          </div>
+          <p id="domain-help" class="help">Enter a company domain to research. Example: brightloop-example.io</p>
+        </form>
+        <div id="result" class="result" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="walkthrough" hidden>
+  <div class="wrap">
+    <h2>Walkthrough</h2>
+    <p class="section-intro">A short recording of a research run.</p>
+    <div class="frame">
+      <video id="walkthrough-video" controls preload="metadata" playsinline></video>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="stack">
+  <div class="wrap">
+    <h2>Built with</h2>
+    <p class="section-intro">The agent loop is the raw Claude tool-use API. FastAPI only serves this page.</p>
+    <ul class="chips">
+      <li>Python 3.12</li>
+      <li>FastAPI</li>
+      <li>Vercel</li>
+      <li>Claude API</li>
+      <li>HubSpot</li>
+      <li>AI-Ark</li>
+      <li>httpx</li>
+      <li>pytest</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="limits">
+  <div class="wrap">
+    <h2>Limits and honesty</h2>
+    <ul class="notes">
+      <li>Sample results are fixture output for a fictional company. They do not call Anthropic, HubSpot, or an enrichment API.</li>
+      <li>BrightLoop at brightloop-example.io is not the market-research company at brightloop.com.</li>
+      <li>Live runs need the demo key. The cap is <!--RATE_HOUR--> per network per hour and <!--RATE_DAY--> per day for everyone. Without Upstash Redis, counters sit in memory on each serverless instance, so several warm instances can allow more than that.</li>
+      <li>External writes are off. The CRM tool only searches and reads associations. This demo does not create HubSpot records, post to Slack, or send email. A result lists what it would write.</li>
+      <li>Vantage, the product in the brief, is fictional. It exists so pain mapping has an offering to point at.</li>
+      <li>The 30-60 second figure is the documented demo observation in the README. This page does not remeasure it. The brief is capped at under 450 words in the prompt.</li>
+      <li>A cache hit costs 0 enrichment credits on that machine. Serverless instances do not share the cache file.</li>
+    </ul>
+  </div>
+</section>
