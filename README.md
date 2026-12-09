@@ -4,7 +4,13 @@
 
 A raw Anthropic tool-use loop — no frameworks — that researches a company and writes an AE-ready pre-call brief: CRM history, firmographics, public positioning, pain hypotheses mapped to the offering, talk track, discovery questions.
 
-> 🌐 **Live demo:** [account-research-agent-smoky.vercel.app](https://account-research-agent-smoky.vercel.app) · 🎥 **Demo video:** _Loom coming soon_
+> 🌐 **Live demo instance on demo data:** [account-research-agent-smoky.vercel.app](https://account-research-agent-smoky.vercel.app) — real APIs, demo records · 🎥 **Demo video:** _Loom coming soon_
+
+## The problem
+
+Reps spend about 20 minutes researching before every call. CRM history, firmographics, and the company site sit in different tabs, and the notes rarely become a brief the next person can use.
+
+This agent does that research and writes the pre-call brief: snapshot, CRM history, pains mapped to the offering, a talk track, and discovery questions.
 
 ```bash
 python -m app.agent stripe.com     # brief prints in ~30-60s with a live tool trace
@@ -37,6 +43,8 @@ flowchart TD
 
 ## Observed metrics
 
+From the live demo instance on demo data:
+
 | Metric | Value |
 |---|---|
 | Brief length | ~450–500 words across six fixed sections |
@@ -56,7 +64,7 @@ MOCK=true python -m app.agent brightloop-example.io   # fixture-backed run
 
 ## Real mode
 
-`cp .env.example .env`, add keys, then the CLI above or `python -m app.main` for the gated web demo (input a domain, watch the tool trace, read the brief).
+`cp .env.example .env`, add keys, then the CLI above or `python -m app.main` for the gated web demo (input a domain, watch the tool trace, read the brief). The public site is a live demo instance on demo data: the tools call real APIs, and the records are demo data.
 
 ## Tools and APIs used
 
@@ -69,7 +77,7 @@ MOCK=true python -m app.agent brightloop-example.io   # fixture-backed run
 | Key libraries | httpx, python-dotenv |
 | Language / runtime | Python 3.11+, FastAPI, Uvicorn |
 | Hosting | Vercel serverless functions |
-| CI | GitHub Actions (tests on push, scheduled health check) |
+| CI | GitHub Actions (tests on push, scheduled health check of the live demo) |
 | Testing | pytest — full suite runs offline with no API keys |
 
 Deliberately no LangChain, LlamaIndex or similar. The loop is about 200 lines
