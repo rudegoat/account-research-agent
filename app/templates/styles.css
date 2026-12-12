@@ -268,13 +268,20 @@ h3 {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
-.stack { display: flex; flex-direction: column; gap: 24px; }
+#research-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#research-form .modes { margin-bottom: 4px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
 .field { position: relative; min-width: 0; }
+.field > label { display: block; margin-bottom: 6px; }
 .field-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 label { font-size: 13px; line-height: 20px; font-weight: 600; }
 .optional { color: var(--muted); font-weight: 500; }
