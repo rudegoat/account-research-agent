@@ -15,7 +15,7 @@ import re
 
 import httpx
 
-from app import config
+from app import config, credentials
 from app.safety import clean_path, normalize_domain, redact
 
 log = logging.getLogger(__name__)
@@ -101,7 +101,15 @@ def crm_lookup(domain: str) -> dict:
     if not host:
         return {"error": "domain not allowed", "companies": [], "contacts": [],
                 "deals": [], "net_new": True}
-    headers = {"Authorization": f"Bearer {config.HUBSPOT_TOKEN}"}
+    if credentials.is_byok():
+        return {
+            "companies": [],
+            "contacts": [],
+            "deals": [],
+            "net_new": True,
+            "note": "CRM was not queried. Bring-your-own-key runs do not use the demo HubSpot workspace.",
+        }
+    headers = {"Authorization": f"Bearer {credentials.hubspot_token()}"}
     out = {"companies": [], "contacts": [], "deals": []}
     with httpx.Client(base_url=config.HUBSPOT_BASE_URL, headers=headers,
                       timeout=config.HTTP_TIMEOUT) as client:
@@ -159,11 +167,12 @@ def enrich_company(domain: str) -> dict:
         return cache[host]
 
     result: dict = {}
-    if config.AIARK_API_KEY:
+    aiark = credentials.aiark_key()
+    if aiark:
         try:
             resp = httpx.post(
                 "https://api.ai-ark.com/api/developer-portal/v1/companies",
-                headers={"X-TOKEN": config.AIARK_API_KEY,
+                headers={"X-TOKEN": aiark,
                          "Content-Type": "application/json"},
                 json={"account": {"domain": {"any": {"include": [host]}}},
                       "page": 0, "size": 1},

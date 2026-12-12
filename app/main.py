@@ -7,11 +7,11 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from app import config
-from app.agent import research
+from app import config, credentials
+from app.agent import ProviderRejected, research
 from app.present import render_not_found, render_page
 from app.ratelimit import RateLimited, check, client_id_from
-from app.safety import normalize_domain, redact
+from app.safety import clean_user_key, normalize_domain, redact
 from app.writes import write_report
 
 logging.basicConfig(level=logging.INFO)
@@ -38,6 +38,35 @@ def _wants_html(request: Request) -> bool:
     if json_at == -1:
         return True
     return lower.find("text/html") < json_at
+
+
+def _visitor_keys(body: dict) -> tuple[str, str] | None:
+    """Return visitor (anthropic, aiark) keys, or None when this is a demo-key run.
+
+    The values are not logged. A key that is not a single short token is rejected
+    without being repeated in the error.
+    """
+    if "keys" not in body:
+        return None
+    raw = body.get("keys")
+    if not isinstance(raw, dict):
+        raise HTTPException(
+            status_code=422,
+            detail="Add an Anthropic API key, or use the demo access key instead.",
+        )
+    anthropic = clean_user_key(raw.get("anthropic"))
+    aiark = clean_user_key(raw.get("aiark"))
+    if anthropic is None or aiark is None:
+        raise HTTPException(
+            status_code=422,
+            detail="That API key does not look valid. Paste the key from the provider console, with no spaces.",
+        )
+    if not anthropic:
+        raise HTTPException(
+            status_code=422,
+            detail="Add an Anthropic API key, or use the demo access key instead.",
+        )
+    return anthropic, aiark
 
 
 def _public_result(domain: str, result: dict) -> dict:
@@ -106,33 +135,58 @@ def create_app() -> FastAPI:
     @application.post("/research")
     def research_endpoint(payload: dict, request: Request,
                           x_webhook_secret: str = Header(default="")):
-        if config.WEBHOOK_SECRET and x_webhook_secret != config.WEBHOOK_SECRET:
+        body = payload if isinstance(payload, dict) else {}
+        visitor = _visitor_keys(body)
+        if visitor is None and config.WEBHOOK_SECRET and x_webhook_secret != config.WEBHOOK_SECRET:
             raise HTTPException(status_code=401, detail="invalid access key")
-        raw_domain = payload.get("domain") if isinstance(payload, dict) else ""
+        raw_domain = body.get("domain")
         if not isinstance(raw_domain, str) or not raw_domain.strip():
             raise HTTPException(status_code=422, detail="Enter a company domain to research.")
         domain = normalize_domain(raw_domain)
         if not domain:
             raise HTTPException(
                 status_code=422,
-                detail="Enter a public company domain like brightloop-example.io.",
+                detail="Enter a public company domain, like linear.app.",
+            )
+        if visitor is None:
+            creds = credentials.RequestCredentials(
+                anthropic=config.ANTHROPIC_API_KEY,
+                aiark=config.AIARK_API_KEY,
+                hubspot=config.HUBSPOT_TOKEN,
+                byok=False,
+            )
+        else:
+            creds = credentials.RequestCredentials(
+                anthropic=visitor[0],
+                aiark=visitor[1],
+                hubspot="",
+                byok=True,
             )
         try:
-            check(client_id_from(request))
+            check(client_id_from(request), byok=creds.byok)
         except RateLimited as limited:
             raise HTTPException(
                 status_code=429,
                 detail=str(limited),
                 headers={"Retry-After": str(limited.retry_after)},
             )
+        token = credentials.use(creds)
         try:
-            result = research(domain)
-        except Exception as exc:
-            log.error("research failed: %s", type(exc).__name__)
-            raise HTTPException(
-                status_code=502,
-                detail="The research run did not finish. Nothing was written. Try again in a minute.",
-            )
+            try:
+                result = research(domain)
+            except ProviderRejected:
+                raise HTTPException(
+                    status_code=502,
+                    detail="The Anthropic key was rejected. Check the key and that the account has API credits. Nothing was written.",
+                )
+            except Exception as exc:
+                log.error("research failed: %s", type(exc).__name__)
+                raise HTTPException(
+                    status_code=502,
+                    detail="The research run did not finish. Nothing was written. Try again in a minute.",
+                )
+        finally:
+            credentials.reset(token)
         if not isinstance(result, dict):
             raise HTTPException(
                 status_code=502,

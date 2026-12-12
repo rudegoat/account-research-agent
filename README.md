@@ -4,7 +4,7 @@
 
 A raw Anthropic tool-use loop — no frameworks — that researches a company and writes an AE-ready pre-call brief: CRM history, firmographics, public positioning, pain hypotheses mapped to the offering, talk track, discovery questions.
 
-> **Live demo instance on demo data:** [account-research-agent-smoky.vercel.app](https://account-research-agent-smoky.vercel.app). Sample results on the page are fixture data and need no key. A live run calls the real APIs and needs the demo key.
+> **Live demo instance on demo data:** [account-research-agent-smoky.vercel.app](https://account-research-agent-smoky.vercel.app). Sample public pages are a real fetch of linear.app on 2026-12-12. The CRM contact is synthetic. A live run calls the real APIs with either the demo key or your own Anthropic key.
 >
 > **Walkthrough:** commit `public/walkthrough.mp4` (optional poster: `public/walkthrough-poster.jpg`). The page serves it at `/walkthrough.mp4` and hides the section until that file exists.
 
@@ -15,7 +15,7 @@ CRM history, firmographics, and the company site sit in different tabs, and the 
 This agent does that research and writes the pre-call brief: snapshot, CRM history, pains mapped to the offering, a talk track, and discovery questions.
 
 ```bash
-python -m app.agent stripe.com     # brief prints after the tool loop, with a live tool trace
+python -m app.agent linear.app     # brief prints after the tool loop, with a live tool trace
 ```
 
 ## Design
@@ -55,7 +55,7 @@ Latency below is a documented demo observation, not a new timing run. The other 
 | CRM privilege | Read-only. Search, plus deals loaded from the company's associations. The agent cannot create or update records |
 | Enrichment cost on a cache hit | 0 vendor credits. The cache is a local file, so hosted instances do not share it |
 | External writes | Off. No HubSpot create, Slack post, or email. A result says what it would have written |
-| Live demo caps | 5 runs per IP per hour, 40 runs per day across everyone. Upstash Redis when configured, otherwise in-memory per instance |
+| Live demo caps | Demo key: 5 runs per IP per hour, 40 runs per day across everyone. Own keys: 20 runs per IP per hour, and they do not spend the daily cap. Upstash Redis when configured, otherwise in-memory per instance |
 | Loop coverage in CI | tool budget, result feedback and tool-error handling all tested with a scripted fake model, no API keys |
 
 ## Quickstart (mock mode — zero keys)
@@ -68,9 +68,11 @@ MOCK=true python -m app.agent brightloop-example.io   # fixture-backed run
 
 ## Real mode
 
-`cp .env.example .env`, add keys, then the CLI above or `python -m app.main` for the web demo. The public site is a live demo instance on demo data. Sample results are the committed BrightLoop fixtures (a fictional company) and do not call an API. Run live calls the real APIs, requires the demo key, and is rate limited.
+`cp .env.example .env`, add keys, then the CLI above or `python -m app.main` for the web demo. The public site is a live demo instance on demo data. Sample public pages are the committed fetch of linear.app on 2026-12-12. The CRM contact stays on the fictional domain brightloop-example.io, because private CRM records are not public. Run live calls the real APIs.
 
-Live runs are capped at `DEMO_RATE_PER_HOUR` (default 5 per IP) and `DEMO_DAILY_CAP` (default 40 per day for every visitor). Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to share those counters across serverless instances. Without them, each instance counts in memory. `DEMO_MAX_TOKENS` caps model output (default 1200, never above 2000). `ENABLE_WRITES` stays unset: this agent has no write connector, and the result says `would write:` for HubSpot, Slack, and email.
+A visitor can use their own Anthropic key, and an optional AI Ark key for enrichment. Those keys are used for that request only, are not stored or logged, and are capped at `DEMO_BYOK_RATE_PER_HOUR` (default 20 per IP). Without an AI Ark key, enrichment falls back to the public homepage. A bring-your-own-key run does not query the demo HubSpot workspace. The demo access key still uses the owner's keys, at `DEMO_RATE_PER_HOUR` (default 5 per IP) and `DEMO_DAILY_CAP` (default 40 per day for every visitor).
+
+Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to share those counters across serverless instances. Without them, each instance counts in memory. `DEMO_MAX_TOKENS` caps model output (default 1200, never above 2000). `ENABLE_WRITES` stays unset: this agent has no write connector, and the result says `would write:` for HubSpot, Slack, and email.
 
 ## Tools and APIs used
 

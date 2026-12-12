@@ -7,13 +7,17 @@ import pytest
 
 from app import config
 from app.agent import AnthropicModel
-from app.safety import clean_path, normalize_domain, redirect_allowed
+from app.safety import clean_path, clean_user_key, normalize_domain, redirect_allowed
 from app.tools import crm_lookup, fetch_public_info
 
 
 def test_domain_and_path_bounds():
     assert normalize_domain("https://www.Stripe.com/about") == "stripe.com"
     assert normalize_domain("brightloop-example.io") == "brightloop-example.io"
+    assert normalize_domain("www.contenttorque.com") == "contenttorque.com"
+    assert normalize_domain("contenttorque.com") == "contenttorque.com"
+    assert normalize_domain("https://www.contenttorque.com/pricing?q=1") == "contenttorque.com"
+    assert normalize_domain("HTTP://WWW.Linear.app/about") == "linear.app"
     for bad in ("", "localhost", "127.0.0.1", "169.254.169.254", "evil.local",
                 "http://169.254.169.254/latest", "user@acme.com", "acme.com:443", "not a domain"):
         assert normalize_domain(bad) is None
@@ -24,6 +28,12 @@ def test_domain_and_path_bounds():
     assert redirect_allowed("https://stripe.com/pricing") is True
     assert redirect_allowed("http://127.0.0.1/") is False
     assert redirect_allowed("http://metadata.google.internal/") is False
+    assert clean_user_key(None) == ""
+    assert clean_user_key("   ") == ""
+    assert clean_user_key("sk-ant-visitor-key") == "sk-ant-visitor-key"
+    assert clean_user_key("has spaces") is None
+    assert clean_user_key("short") is None
+    assert clean_user_key("x" * 201) is None
 
 
 def test_max_tokens_are_capped(monkeypatch):

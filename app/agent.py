@@ -10,11 +10,15 @@ import re
 
 import httpx
 
-from app import config
+from app import config, credentials
 from app.safety import bound_args, redact, safe_error
 from app.tools import REGISTRY, TOOL_DEFS
 
 log = logging.getLogger(__name__)
+
+
+class ProviderRejected(Exception):
+    """The model rejected the API key. The argument is a provider name, never the key."""
 
 SYSTEM = """You are a sales research analyst at Vantage (a fictional
 sales-engagement platform). Produce a pre-call brief for an AE about the
@@ -54,12 +58,14 @@ class AnthropicModel:
     def create(self, messages: list[dict], system: str) -> dict:
         resp = httpx.post(
             "https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": config.ANTHROPIC_API_KEY,
+            headers={"x-api-key": credentials.anthropic_key(),
                      "anthropic-version": "2023-06-01",
                      "content-type": "application/json"},
             json={"model": config.MODEL, "max_tokens": config.max_output_tokens(),
                   "system": system, "tools": TOOL_DEFS, "messages": messages},
             timeout=120)
+        if getattr(resp, "status_code", 200) in (401, 403):
+            raise ProviderRejected("anthropic")
         resp.raise_for_status()
         return resp.json()
 
