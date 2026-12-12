@@ -72,6 +72,7 @@ def test_home_page_states_the_demo_outcome(client):
     assert 'id="walkthrough" hidden' in html
     assert 'preload="metadata"' in html
     assert "playsinline" in html
+    assert 'poster="/walkthrough-poster.jpg"' in html
     assert "/walkthrough.mp4" in html
     empty_at = html.find("Enter a company domain to research.")
     fetch_at = html.find("fetch('/research'")
@@ -108,10 +109,24 @@ def test_unknown_api_route_stays_json(client):
     assert curl.json() == {"detail": "Not Found"}
 
 
-def test_missing_walkthrough_is_not_a_page(client):
+def test_missing_walkthrough_is_not_a_page(client, monkeypatch, tmp_path):
+    monkeypatch.setattr("app.main._VIDEO", tmp_path / "missing.mp4")
+    monkeypatch.setattr("app.main._POSTER", tmp_path / "missing.jpg")
     res = client.get("/walkthrough.mp4")
     assert res.status_code == 404
     assert client.head("/walkthrough.mp4").status_code == 404
+    assert client.get("/walkthrough-poster.jpg").status_code == 404
+
+
+def test_shipped_walkthrough_is_served(client):
+    video = client.get("/walkthrough.mp4")
+    assert video.status_code == 200
+    assert video.headers["content-type"].startswith("video/mp4")
+    assert video.content[:8] == b"\x00\x00\x00\x18ftyp" or video.content[4:8] == b"ftyp"
+    poster = client.get("/walkthrough-poster.jpg")
+    assert poster.status_code == 200
+    assert poster.headers["content-type"].startswith("image/jpeg")
+    assert poster.content[:3] == b"\xff\xd8\xff"
 
 
 def test_walkthrough_head_serves_a_real_file(client, monkeypatch, tmp_path):
