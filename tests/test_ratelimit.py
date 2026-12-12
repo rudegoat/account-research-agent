@@ -105,3 +105,19 @@ def test_upstash_outage_uses_memory(monkeypatch):
         check("203.0.113.5")
     assert exc.value.scope == "hourly"
     assert "test-token" not in str(exc.value)
+
+
+def test_byok_limit_is_separate_from_the_owner_cap(monkeypatch):
+    monkeypatch.setenv("DEMO_RATE_PER_HOUR", "1")
+    monkeypatch.setenv("DEMO_DAILY_CAP", "1")
+    monkeypatch.setenv("DEMO_BYOK_RATE_PER_HOUR", "2")
+    check("203.0.113.20")
+    with pytest.raises(RateLimited):
+        check("203.0.113.20")
+    check("203.0.113.20", byok=True)
+    check("203.0.113.20", byok=True)
+    with pytest.raises(RateLimited) as exc:
+        check("203.0.113.20", byok=True)
+    assert exc.value.scope == "hourly"
+    assert "own-key" in str(exc.value)
+    assert "daily cap" not in str(exc.value)

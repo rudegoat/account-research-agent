@@ -1,28 +1,28 @@
 <section class="hero section">
   <div class="wrap">
-    <p class="eyebrow">Live demo instance on demo data</p>
-    <h1>A company domain becomes a six-section pre-call brief.</h1>
-    <p class="lede">It checks the CRM, firmographics, and the company site, then writes the snapshot, pains, talk track, and questions an AE reads before the call.</p>
+    <p class="eyebrow">Live demo</p>
+    <h1>A company domain becomes a pre-call brief.</h1>
+    <p class="lede">CRM history, firmographics, and the public site, in six sections.</p>
+    <div class="cta-row">
+      <a class="btn" href="#demo" data-scroll-live>Try it live</a>
+      <a class="btn secondary" href="#walkthrough">Watch walkthrough</a>
+    </div>
     <div class="metrics">
       <article class="metric">
         <p class="metric-value">6</p>
-        <p class="metric-label">Fixed brief sections</p>
-        <p class="metric-note">Snapshot through discovery questions</p>
+        <p class="metric-label">Brief sections</p>
       </article>
       <article class="metric">
         <p class="metric-value"><!--TOOL_BUDGET--></p>
         <p class="metric-label">Tool-call budget</p>
-        <p class="metric-note">Hard stop in the agent loop</p>
       </article>
       <article class="metric">
         <p class="metric-value">0</p>
         <p class="metric-label">Credits on a cache hit</p>
-        <p class="metric-note">Enrichment is cached by domain</p>
       </article>
       <article class="metric">
         <p class="metric-value">30-60s</p>
-        <p class="metric-label">Documented demo latency</p>
-        <p class="metric-note">README observation, not retimed here</p>
+        <p class="metric-label">Documented latency</p>
       </article>
     </div>
   </div>
@@ -31,37 +31,31 @@
 <section class="section" id="how">
   <div class="wrap">
     <h2>How it works</h2>
-    <p class="section-intro">The model picks the tools. Documented demo runs use 4-5 calls. The saved sample below uses 4. The loop hard-stops at <!--TOOL_BUDGET-->.</p>
-    <ol class="steps">
+    <ol class="stepper">
       <li>
-        <span class="step-n">01</span>
+        <span class="step-n">1</span>
         <h3>Domain</h3>
-        <p>A company domain goes in. Sample results need no key. A live run does.</p>
-        <span class="tool">input</span>
+        <p>The company to research.</p>
       </li>
       <li>
-        <span class="step-n">02</span>
-        <h3>CRM lookup</h3>
-        <p>Search HubSpot for the company, its contacts, and deals linked to that company.</p>
-        <span class="tool">crm_lookup</span>
+        <span class="step-n">2</span>
+        <h3>CRM</h3>
+        <p>Read-only company, contacts, and deals.</p>
       </li>
       <li>
-        <span class="step-n">03</span>
+        <span class="step-n">3</span>
         <h3>Enrich</h3>
-        <p>Firmographics from AI-Ark. A repeat on the same machine reads the local cache.</p>
-        <span class="tool">enrich_company</span>
+        <p>Firmographics, cached by domain.</p>
       </li>
       <li>
-        <span class="step-n">04</span>
+        <span class="step-n">4</span>
         <h3>Public pages</h3>
-        <p>Homepage, about, careers, and pricing, cleaned to text and cut to a fixed size.</p>
-        <span class="tool">fetch_public_info</span>
+        <p>Home, about, careers, and pricing.</p>
       </li>
       <li>
-        <span class="step-n">05</span>
+        <span class="step-n">5</span>
         <h3>Brief</h3>
-        <p>Claude writes six sections, under 450 words, grounded in the tool results.</p>
-        <span class="tool">Claude tool use</span>
+        <p>Six sections, under 450 words.</p>
       </li>
     </ol>
   </div>
@@ -69,44 +63,91 @@
 
 <section class="section" id="demo">
   <div class="wrap">
-    <h2>Demo</h2>
-    <p class="section-intro">Sample results are saved fixture output and work with no key. Run live calls the model and the vendors.</p>
     <div class="panel">
-      <div class="tabs" role="tablist" aria-label="Demo">
-        <button type="button" role="tab" id="tab-sample" aria-controls="panel-sample" aria-selected="true">Sample results</button>
-        <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1">Run live</button>
-      </div>
-      <div class="panel-body" role="tabpanel" id="panel-sample" aria-labelledby="tab-sample">
-        <!--SAMPLE-->
-      </div>
-      <div class="panel-body" role="tabpanel" id="panel-live" aria-labelledby="tab-live" hidden>
-        <p class="section-intro">A live run needs the demo key and counts against the rate limit. External writes stay off.</p>
-        <form id="key-form" autocomplete="off">
-          <div class="form-row">
-            <div class="field">
-              <label for="access-key">Demo access key</label>
-              <input id="access-key" type="password" autocomplete="off" spellcheck="false">
+      <div class="panel-body">
+        <div class="tabs" role="tablist" aria-label="Demo">
+          <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true">
+            Run live <span class="badge">Try it live</span>
+          </button>
+          <button type="button" role="tab" id="tab-sample" aria-controls="panel-sample" aria-selected="false" tabindex="-1">Sample results</button>
+        </div>
+        <div role="tabpanel" id="panel-live" aria-labelledby="tab-live">
+          <form id="research-form" novalidate autocomplete="off">
+            <div class="modes" role="radiogroup" aria-label="Whose API keys">
+              <button type="button" role="radio" id="mode-own" aria-checked="true">Use your own keys</button>
+              <button type="button" role="radio" id="mode-demo" aria-checked="false">Demo access key</button>
             </div>
-            <div class="key-actions">
-              <button type="submit" class="btn secondary" id="save-key">Save key</button>
-              <span id="key-state" class="pill">Locked</span>
+            <div id="own-fields" class="stack">
+              <div class="field">
+                <div class="field-label">
+                  <label for="anthropic-key">Anthropic API key</label>
+                  <span class="tip">
+                    <button type="button" class="info" aria-expanded="false" aria-controls="tip-anthropic" aria-label="How to create an Anthropic API key"><span aria-hidden="true">i</span></button>
+                    <div id="tip-anthropic" class="popover" role="dialog" aria-label="Anthropic API key" tabindex="-1" hidden>
+                      <ol>
+                        <li>Open <a href="https://platform.claude.com/keys/api-keys" rel="noopener noreferrer">platform.claude.com/keys/api-keys</a>.</li>
+                        <li>Choose Create key. If it asks where the code runs, choose Somewhere else. Keep the scope on the Default workspace. This demo does not send a workspace id.</li>
+                        <li>Copy the key. It is shown once and starts with sk-ant-.</li>
+                        <li>New Claude API accounts have no free tier. Add prepaid credits at <a href="https://platform.claude.com/settings/billing" rel="noopener noreferrer">platform.claude.com/settings/billing</a>. Max, Ultra, and Team plans include monthly API credits.</li>
+                        <li>A Developer key is enough. An Admin key is not required.</li>
+                      </ol>
+                      <p>This key is sent only with this request. It is not stored on the server or written to logs. It stays in this browser's localStorage only if you tick Remember on this device.</p>
+                    </div>
+                  </span>
+                </div>
+                <input id="anthropic-key" type="password" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <div class="field-label">
+                  <label for="aiark-key">AI Ark API key <span class="optional">optional</span></label>
+                  <span class="tip">
+                    <button type="button" class="info" aria-expanded="false" aria-controls="tip-aiark" aria-label="How to create an AI Ark API key"><span aria-hidden="true">i</span></button>
+                    <div id="tip-aiark" class="popover" role="dialog" aria-label="AI Ark API key" tabindex="-1" hidden>
+                      <ol>
+                        <li>Open <a href="https://app.ai-ark.com/settings/api-management/dashboard" rel="noopener noreferrer">app.ai-ark.com/settings/api-management/dashboard</a>.</li>
+                        <li>In Settings, open Dashboard API Keys, then Create API Key, and copy it.</li>
+                        <li>The Free plan includes API access, 100 credits a month, and 5 requests a minute. The Starter plan cannot call the API. Company Search costs 0.1 credits per company returned. This demo requests one company.</li>
+                        <li>One key is enough. This demo only calls Company Search, not email or phone export. Leave the field blank to skip enrichment and use the public homepage.</li>
+                      </ol>
+                      <p>This key is sent only with this request. It is not stored on the server or written to logs. It stays in this browser's localStorage only if you tick Remember on this device.</p>
+                    </div>
+                  </span>
+                </div>
+                <input id="aiark-key" type="password" autocomplete="off" spellcheck="false">
+              </div>
             </div>
-          </div>
-        </form>
-        <p class="help">No key? Request access: <a href="mailto:surajsantlaniwork@gmail.com">surajsantlaniwork@gmail.com</a></p>
-        <form id="research-form" autocomplete="off">
-          <div class="form-row">
+            <div id="demo-fields" class="stack" hidden>
+              <div class="field">
+                <div class="field-label">
+                  <label for="access-key">Demo access key</label>
+                  <span class="tip">
+                    <button type="button" class="info" aria-expanded="false" aria-controls="tip-access" aria-label="How to get a demo access key"><span aria-hidden="true">i</span></button>
+                    <div id="tip-access" class="popover" role="dialog" aria-label="Demo access key" tabindex="-1" hidden>
+                      <p>Suraj Santlani issues this key. Email <a href="mailto:surajsantlaniwork@gmail.com">surajsantlaniwork@gmail.com</a> and ask for a demo access key. Runs with it use his credits and the tighter demo cap.</p>
+                      <p>This key is sent only with this request. It is not stored on the server or written to logs. It stays in this browser's localStorage only if you tick Remember on this device.</p>
+                    </div>
+                  </span>
+                  <span id="key-state" class="pill">Locked</span>
+                </div>
+                <input id="access-key" type="password" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <label class="remember" for="remember"><input id="remember" type="checkbox"> Remember on this device</label>
             <div class="field">
               <label for="d">Company domain</label>
-              <input id="d" type="text" placeholder="brightloop-example.io" aria-describedby="domain-help" autocomplete="off" spellcheck="false">
+              <input id="d" type="text" inputmode="url" value="linear.app" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="form-error">
+              <p id="form-error" class="field-error" role="alert"></p>
             </div>
-            <div class="key-actions">
-              <button id="go" class="btn" type="submit">Research</button>
+            <div class="actions">
+              <button id="go" class="btn" type="submit">Run live</button>
             </div>
-          </div>
-          <p id="domain-help" class="help">Enter a company domain to research. Example: brightloop-example.io</p>
-        </form>
-        <div id="result" class="result" aria-live="polite"></div>
+          </form>
+          <div id="result" class="result" aria-live="polite"></div>
+        </div>
+        <div role="tabpanel" id="panel-sample" aria-labelledby="tab-sample" hidden>
+          <!--SAMPLE-->
+        </div>
+        <p class="honesty">Sample pages are a real fetch of linear.app on 2026-12-12. The CRM contact is synthetic, on the fictional domain brightloop-example.io, and is not the company at brightloop.com. Own-key runs are <!--BYOK_HOUR--> per network per hour. A demo key uses Suraj's credits, at <!--RATE_HOUR--> per network per hour and <!--RATE_DAY--> per day. Nothing is written to HubSpot, Slack, or email.</p>
       </div>
     </div>
   </div>
@@ -115,7 +156,6 @@
 <section class="section" id="walkthrough" hidden>
   <div class="wrap">
     <h2>Walkthrough</h2>
-    <p class="section-intro">A short recording of a research run.</p>
     <div class="frame">
       <video id="walkthrough-video" controls preload="metadata" playsinline></video>
     </div>
@@ -125,31 +165,15 @@
 <section class="section" id="stack">
   <div class="wrap">
     <h2>Built with</h2>
-    <p class="section-intro">The agent loop is the raw Claude tool-use API. FastAPI only serves this page.</p>
     <ul class="chips">
       <li>Python 3.12</li>
       <li>FastAPI</li>
       <li>Vercel</li>
       <li>Claude API</li>
       <li>HubSpot</li>
-      <li>AI-Ark</li>
+      <li>AI Ark</li>
       <li>httpx</li>
       <li>pytest</li>
-    </ul>
-  </div>
-</section>
-
-<section class="section" id="limits">
-  <div class="wrap">
-    <h2>Limits and honesty</h2>
-    <ul class="notes">
-      <li>Sample results are fixture output for a fictional company. They do not call Anthropic, HubSpot, or an enrichment API.</li>
-      <li>BrightLoop at brightloop-example.io is not the market-research company at brightloop.com.</li>
-      <li>Live runs need the demo key. The cap is <!--RATE_HOUR--> per network per hour and <!--RATE_DAY--> per day for everyone. Without Upstash Redis, counters sit in memory on each serverless instance, so several warm instances can allow more than that.</li>
-      <li>External writes are off. The CRM tool only searches and reads associations. This demo does not create HubSpot records, post to Slack, or send email. A result lists what it would write.</li>
-      <li>Vantage, the product in the brief, is fictional. It exists so pain mapping has an offering to point at.</li>
-      <li>The 30-60 second figure is the documented demo observation in the README. This page does not remeasure it. The brief is capped at under 450 words in the prompt.</li>
-      <li>A cache hit costs 0 enrichment credits on that machine. Serverless instances do not share the cache file.</li>
     </ul>
   </div>
 </section>

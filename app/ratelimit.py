@@ -1,7 +1,10 @@
 """Rate limits for live demo runs.
 
-Defaults: 5 runs per IP per hour (DEMO_RATE_PER_HOUR) and 40 runs per day
-across every visitor (DEMO_DAILY_CAP).
+Owner-key runs (a valid demo access key): 5 runs per IP per hour
+(DEMO_RATE_PER_HOUR) and 40 runs per day across every visitor (DEMO_DAILY_CAP).
+
+Bring-your-own-key runs: 20 per IP per hour (DEMO_BYOK_RATE_PER_HOUR) and no
+shared daily cap, because those calls are billed to the visitor.
 
 When UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are both set, the
 counters live in Upstash Redis so every serverless instance shares them.
@@ -27,6 +30,7 @@ log = logging.getLogger(__name__)
 HOUR_SECONDS = 3600
 
 _hits: dict[str, deque] = defaultdict(deque)
+_byok_hits: dict[str, deque] = defaultdict(deque)
 _daily_total = [0]
 _day_stamp = [None]
 _lock = Lock()
@@ -43,6 +47,7 @@ def reset() -> None:
     """Clear in-memory counters. Tests use this; production does not."""
     with _lock:
         _hits.clear()
+        _byok_hits.clear()
         _daily_total[0] = 0
         _day_stamp[0] = None
 
@@ -57,6 +62,17 @@ def _positive_int(name: str, default: int) -> int:
 
 def limits() -> tuple[int, int]:
     return _positive_int("DEMO_RATE_PER_HOUR", 5), _positive_int("DEMO_DAILY_CAP", 40)
+
+
+def byok_limit() -> int:
+    return _positive_int("DEMO_BYOK_RATE_PER_HOUR", 20)
+
+
+def _byok_message(per_hour: int) -> str:
+    return (
+        f"Too many own-key runs from this network in the last hour "
+        f"(limit {per_hour} per hour). Sample results stay available. Try again later."
+    )
 
 
 def _message(scope: str, per_hour: int, daily_cap: int) -> str:
@@ -139,8 +155,58 @@ def _check_memory(client_id: str, per_hour: int, daily_cap: int) -> None:
         _daily_total[0] += 1
 
 
-def check(client_id: str) -> None:
-    """Raise RateLimited when this caller, or the whole demo, is over the cap."""
+def _check_redis_byok(client_id: str, per_hour: int) -> None:
+    url, token = _redis_config() or ("", "")
+    hour_bucket = time.strftime("%Y%m%d%H", time.gmtime())
+    ip_key = f"ara:byok:hour:{client_id}:{hour_bucket}"
+    resp = httpx.post(
+        f"{url}/pipeline",
+        headers={"Authorization": f"Bearer {token}"},
+        json=[
+            ["INCR", ip_key],
+            ["EXPIRE", ip_key, HOUR_SECONDS * 2],
+        ],
+        timeout=4.0,
+    )
+    resp.raise_for_status()
+    hour_count = int(resp.json()[0]["result"])
+    if hour_count > per_hour:
+        raise RateLimited(_seconds_until_next_hour(), "hourly", _byok_message(per_hour))
+
+
+def _check_memory_byok(client_id: str, per_hour: int) -> None:
+    now = time.time()
+    with _lock:
+        window = _byok_hits[client_id]
+        while window and now - window[0] > HOUR_SECONDS:
+            window.popleft()
+        if len(window) >= per_hour:
+            retry = int(HOUR_SECONDS - (now - window[0])) + 1
+            raise RateLimited(max(retry, 1), "hourly", _byok_message(per_hour))
+        window.append(now)
+
+
+def check(client_id: str, *, byok: bool = False) -> None:
+    """Raise RateLimited when this caller, or the whole demo, is over the cap.
+
+    Own-key runs use a separate hourly counter and do not consume the shared
+    daily cap that protects the owner's credits.
+    """
+    if byok:
+        per_hour = byok_limit()
+        if _redis_config():
+            try:
+                _check_redis_byok(client_id, per_hour)
+                return
+            except RateLimited:
+                raise
+            except Exception as exc:
+                log.warning(
+                    "Upstash rate limit unavailable (%s); using in-memory counters",
+                    type(exc).__name__,
+                )
+        _check_memory_byok(client_id, per_hour)
+        return
     per_hour, daily_cap = limits()
     if _redis_config():
         try:

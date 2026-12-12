@@ -1,42 +1,39 @@
-"""Sample brief: fixture-grounded, short, and labeled as fiction."""
+"""Sample page facts come from the dated public fetch, not from invented copy."""
 import json
-import re
 from pathlib import Path
+
+from app.present import _EXCERPTS, careers_roles
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_sample_brief_is_grounded_and_under_the_cap():
-    sample = json.loads((ROOT / "fixtures" / "sample_run.json").read_text(encoding="utf-8"))
-    brief = sample["brief"]
-    blob = (ROOT / "config" / "offering.md").read_text(encoding="utf-8")
-    for name in ("crm_lookup.json", "enrich_company.json", "public_info.json"):
-        blob += (ROOT / "fixtures" / name).read_text(encoding="utf-8")
-    stripped = re.sub(r"(?m)^\d+\.\s+", "", brief)
-    for number in set(re.findall(r"\d+", stripped)):
-        assert number in blob, number
-    words = re.findall(r"[A-Za-z0-9]+(?:'[A-Za-z]+)?", brief)
-    assert len(words) < 450
-    lowered = brief.lower()
-    for banned in ("stripe", "collison", "billion", "surveymonkey", "series c", "san francisco"):
-        assert banned not in lowered
-    assert "fictional" in lowered
-    assert "Maya Torres" in brief
-    assert "Priya Shah" in brief
-    assert "COMPUTER_SOFTWARE" in brief
-    assert "SaaS" in brief
-    assert sample["tool_calls"] == len(sample["trace"]) == 4
-    assert sample["domain"] == "brightloop-example.io"
+def _run() -> dict:
+    return json.loads((ROOT / "fixtures" / "real_public_run.json").read_text(encoding="utf-8"))
 
 
-def test_sample_sections_match_the_prompt():
-    brief = json.loads((ROOT / "fixtures" / "sample_run.json").read_text(encoding="utf-8"))["brief"]
-    headings = re.findall(r"^## .+$", brief, flags=re.M)
-    assert headings == [
-        "## Company snapshot",
-        "## What our CRM knows",
-        "## Positioning & momentum",
-        "## Likely pains → our angle",
-        "## Suggested talk track",
-        "## Three discovery questions",
-    ]
+def test_real_public_run_is_dated_and_quoted():
+    run = _run()
+    assert run["label"] == "Real run on 2026-12-12"
+    assert run["fetched_at"] == "2026-12-12"
+    assert run["domain"] == "linear.app"
+    assert run["tool"] == "fetch_public_info"
+    pages = {page["path"]: page["text"] for page in run["pages"]}
+    assert pages[""] and pages["/about"] and pages["/careers"] and pages["/pricing"]
+    for path, _label, needle in _EXCERPTS:
+        assert needle in pages[path], needle
+    roles = careers_roles(pages["/careers"])
+    assert len(roles) >= 15
+    for role in roles:
+        assert role["title"] in pages["/careers"]
+        assert role["location"] in pages["/careers"]
+        assert role["title"] != role["location"]
+
+
+def test_synthetic_crm_is_not_the_real_company():
+    crm = json.loads((ROOT / "fixtures" / "crm_lookup.json").read_text(encoding="utf-8"))
+    row = crm["brightloop-example.io"]
+    blob = json.dumps(row)
+    assert "linear.app" not in blob
+    assert row["contacts"][0]["email"].endswith("@brightloop-example.io")
+    enrich = json.loads((ROOT / "fixtures" / "enrich_company.json").read_text(encoding="utf-8"))
+    assert "fictional" in enrich["brightloop-example.io"]["description"].lower()

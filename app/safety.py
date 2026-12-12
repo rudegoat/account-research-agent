@@ -84,8 +84,30 @@ def redirect_allowed(url: str) -> bool:
     return normalize_domain(host) is not None
 
 
+def clean_user_key(raw: object) -> str | None:
+    """Return '' when the field is empty, the token when it is a single line, or None."""
+    if raw is None:
+        return ""
+    if not isinstance(raw, str):
+        return None
+    key = raw.strip()
+    if not key:
+        return ""
+    if len(key) < 8 or len(key) > 200:
+        return None
+    if any(ord(char) < 33 or ord(char) > 126 for char in key):
+        return None
+    return key
+
+
 def redact(text: str, limit: int = 180) -> str:
     cleaned = _SECRET.sub("[redacted]", text or "")
+    try:
+        from app.credentials import active_secrets
+        for secret in active_secrets():
+            cleaned = cleaned.replace(secret, "[redacted]")
+    except Exception:
+        pass
     cleaned = cleaned.replace("\n", " ")
     return cleaned[:limit]
 

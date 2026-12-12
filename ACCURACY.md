@@ -1,5 +1,25 @@
 # Accuracy audit
 
+## 2026-12-12
+
+The sample tab no longer shows the fictional BrightLoop brief. Public-page rows are exact slices of `fixtures/real_public_run.json`, produced by `fetch_public_info` against linear.app on 2026-12-12 (homepage, /about, /careers, /customers, /pricing). No Anthropic, HubSpot, or AI Ark call was made for that file. Careers rows are parsed from the careers text and kept only when the title and location still occur in it.
+
+Spot-checks the same day, with curl and the same tag strip the tool uses:
+
+| Claim on the page | Where it was checked | Verdict |
+|---|---|---|
+| Homepage: "Where your teams plan, build, and review software" | Substring of the homepage fetch | In the tool output |
+| About: "Founded in 2019, Linear has become the tool of choice for more than 50,000 companies (including OpenAI, Coinbase, and Ramp) to plan, build, and ship their products." | https://linear.app/about HTML. The number is wrapped in `<!-- -->`, which the tag strip removes, leaving this sentence | Matches the public page |
+| Careers: "Help us craft high-quality tools" | https://linear.app/careers after the same tag strip | Matches the public page |
+| Careers role "Account Executive, Enterprise" | Present in the careers HTML | Matches the public page |
+| Pricing: "Free $0 Free for everyone", "Basic $10 per user/month", "Business $16 per user/month" | Substrings of the pricing fetch | In the tool output. Not re-copied into a separate price table |
+| CRM contact Maya Torres at brightloop-example.io | `fixtures/crm_lookup.json`. No public CRM source exists | Synthetic, and the page says so in one line. Not a Linear employee |
+| A six-section brief about Linear | No model key in this environment, so no live brief was generated | Not shown. The old fictional brief remains in `fixtures/sample_run.json` and is not rendered |
+
+The 30-60s metric stays labeled "Documented latency". It was not retimed.
+
+## 2026-12-09
+
 Checked 2026-12-09. The sample brief is composed from the committed fixtures. This environment has no Anthropic, HubSpot, or enrichment keys, so the live model was not re-run. Claims about real companies were checked against public pages. Claims about the product were checked against the code.
 
 | Claim | Source checked | Verdict | Fix |

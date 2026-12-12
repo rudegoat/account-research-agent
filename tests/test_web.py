@@ -24,31 +24,46 @@ def _fake_research(domain):
 
 def test_home_page_states_the_demo_outcome(client):
     html = client.get("/").text
-    assert "A company domain becomes a six-section pre-call brief." in html
-    assert "Live demo instance on demo data" in html
+    assert "A company domain becomes a pre-call brief." in html
+    assert "Try it live" in html
+    assert "Watch walkthrough" in html
     assert "Sample results" in html
     assert "Run live" in html
+    assert html.find('id="tab-live"') < html.find('id="tab-sample"')
+    assert 'id="tab-live"' in html and 'aria-selected="true"' in html
     assert "How it works" in html
-    assert "Limits and honesty" in html
     assert "Built with" in html
     assert "30-60s" in html
+    assert "Use your own keys" in html
+    assert "Demo access key" in html
+    assert "Remember on this device" in html
+    assert 'inputmode="url"' in html
+    assert 'type="url"' not in html
+    assert 'value="linear.app"' in html
+    assert "Real run on 2026-12-12" in html
+    assert "Where your teams plan, build, and review software" in html
+    assert "Founded in 2019" in html
+    assert "Help us craft high-quality tools" in html
+    assert "Account Executive, Enterprise" in html
+    assert "Basic $10 per user/month" in html
     assert "prompt(" not in html
     assert 'href="mailto:surajsantlaniwork@gmail.com"' in html
-    assert "No key? Request access:" in html
+    assert "https://platform.claude.com/keys/api-keys" in html
+    assert "https://app.ai-ark.com/settings/api-management/dashboard" in html
+    assert "not stored on the server" in html
     assert ">Locked<" in html
     assert "Unlocked" in html
     assert "Enter a company domain to research." in html
-    assert "access key field above" in html
     assert "gtm_demo_key" in html
     assert "X-Webhook-Secret" in html
     assert "brightloop-example.io" in html
     assert "Maya Torres" in html
-    assert "ICP score of 85" in html
     assert "1. These figures" not in html
     assert "fictional" in html.lower()
     assert "brightloop.com" in html
     assert "would write:" in html
-    assert "Sample data" in html
+    for banned in ("Priya Shah", "Series B", "Austin", "stripe.com", "Trip summary"):
+        assert banned not in html
     assert 'href="https://gtm-hub-bice.vercel.app"' in html
     assert 'href="https://github.com/rudegoat/account-research-agent"' in html
     assert 'href="https://in.linkedin.com/in/freelancersuraj"' in html
@@ -61,7 +76,6 @@ def test_home_page_states_the_demo_outcome(client):
     empty_at = html.find("Enter a company domain to research.")
     fetch_at = html.find("fetch('/research'")
     assert 0 < empty_at < fetch_at
-    assert "stripe.com" not in html
 
 
 def test_page_does_not_echo_secrets(monkeypatch):
@@ -192,7 +206,7 @@ def test_unsafe_domain_and_large_body_are_rejected(client, monkeypatch):
     monkeypatch.setattr(config, "WEBHOOK_SECRET", "")
     blocked = client.post("/research", json={"domain": "http://169.254.169.254/latest"})
     assert blocked.status_code == 422
-    assert blocked.json()["detail"] == "Enter a public company domain like brightloop-example.io."
+    assert blocked.json()["detail"] == "Enter a public company domain, like linear.app."
     local = client.post("/research", json={"domain": "localhost"})
     assert local.status_code == 422
     assert "public company domain" in local.json()["detail"]
